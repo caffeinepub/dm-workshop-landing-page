@@ -1,0 +1,103 @@
+@import url("https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&family=Bricolage+Grotesque:wght@400;500;600;700;800&display=swap");
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --radius: 0.75rem;
+    /* Deep Navy Dark Theme */
+    --background: 0.13 0.04 256;
+    --foreground: 0.97 0.005 256;
+    --card: 0.17 0.045 258;
+    --card-foreground: 0.97 0.005 256;
+    --popover: 0.2 0.045 258;
+    --popover-foreground: 0.97 0.005 256;
+    --primary: 0.5 0.2 264;
+    --primary-foreground: 0.97 0 0;
+    --secondary: 0.22 0.05 258;
+    --secondary-foreground: 0.97 0.005 256;
+    --muted: 0.2 0.04 258;
+    --muted-foreground: 0.65 0.03 256;
+    --accent: 0.73 0.18 72;
+    --accent-foreground: 0.13 0.04 256;
+    --destructive: 0.577 0.245 27.325;
+    --destructive-foreground: 0.985 0 0;
+    --border: 0.28 0.05 258;
+    --input: 0.24 0.05 258;
+    --ring: 0.5 0.2 264;
+    --chart-1: 0.5 0.2 264;
+    --chart-2: 0.73 0.18 72;
+    --chart-3: 0.6 0.15 200;
+    --chart-4: 0.65 0.18 300;
+    --chart-5: 0.55 0.22 30;
+    --sidebar: 0.15 0.04 256;
+    --sidebar-foreground: 0.97 0.005 256;
+    --sidebar-primary: 0.5 0.2 264;
+    --sidebar-primary-foreground: 0.97 0 0;
+    --sidebar-accent: 0.22 0.05 258;
+    --sidebar-accent-foreground: 0.97 0.005 256;
+    --sidebar-border: 0.28 0.05 258;
+    --sidebar-ring: 0.5 0.2 264;
+  }
+
+  * {
+    @apply border-border;
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    @apply bg-background text-foreground font-body;
+    font-feature-settings: "kern" 1, "liga" 1;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    @apply font-display;
+  }
+}
+
+@layer utilities {
+  .text-amber {
+    color: oklch(0.73 0.18 72);
+  }
+  .bg-amber {
+    background-color: oklch(0.73 0.18 72);
+  }
+  .bg-amber-dark {
+    background-color: oklch(0.63 0.18 72);
+  }
+  .border-amber {
+    border-color: oklch(0.73 0.18 72);
+  }
+  .bg-navy-deep {
+    background-color: oklch(0.1 0.04 256);
+  }
+  .bg-navy-card {
+    background-color: oklch(0.17 0.045 258);
+  }
+  .bg-navy-section {
+    background-color: oklch(0.155 0.042 257);
+  }
+  .bg-royal-blue {
+    background-color: oklch(0.38 0.18 264);
+  }
+  .border-royal {
+    border-color: oklch(0.5 0.2 264);
+  }
+  .text-royal {
+    color: oklch(0.65 0.18 264);
+  }
+  .glow-amber {
+    box-shadow: 0 0 30px oklch(0.73 0.18 72 / 0.25);
+  }
+  .glow-blue {
+    box-shadow: 0 0 40px oklch(0.5 0.2 264 / 0.3);
+  }
+}
