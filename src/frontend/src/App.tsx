@@ -1,4 +1,3 @@
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -10,14 +9,6 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Toaster } from "@/components/ui/sonner";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import { Textarea } from "@/components/ui/textarea";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
@@ -25,12 +16,7 @@ import {
   ArrowRight,
   Calendar,
   CheckCircle,
-  Copy,
-  ExternalLink,
-  Lock,
-  LogOut,
   MapPin,
-  Save,
   Star,
   Target,
   TrendingUp,
@@ -40,19 +26,12 @@ import {
 import { AnimatePresence, motion } from "motion/react";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
-import { useInternetIdentity } from "./hooks/useInternetIdentity";
-import {
-  useGetApplications,
-  useGetWebhookUrl,
-  useSetWebhookUrl,
-  useSubmitApplication,
-} from "./hooks/useQueries";
+import { useSubmitApplication } from "./hooks/useQueries";
+
+const SHEETS_WEBHOOK_URL =
+  "https://script.google.com/macros/s/AKfycbysP18fsAN-_FXlU9D35sbe02t3GaJoYHZkNIuiUJasW2_nDTb3MVMtyARztLpquJE/exec";
 
 const queryClient = new QueryClient();
-
-function isAdminMode() {
-  return new URLSearchParams(window.location.search).get("admin") === "true";
-}
 
 function ApplicationForm({
   formRef,
@@ -84,6 +63,20 @@ function ApplicationForm({
         answer,
       });
       if (result) {
+        // Fire-and-forget to Google Sheets
+        fetch(SHEETS_WEBHOOK_URL, {
+          method: "POST",
+          mode: "no-cors",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            name,
+            phone,
+            whatsapp: effectiveWhatsapp,
+            status,
+            answer,
+            timestamp: Date.now(),
+          }),
+        });
         setSubmitted(true);
       } else {
         toast.error("Something went wrong. Please try again.");
@@ -310,337 +303,6 @@ function ApplicationForm({
             </motion.div>
           )}
         </AnimatePresence>
-      </div>
-    </div>
-  );
-}
-
-function AdminPanel() {
-  const { identity, login, clear, isLoggingIn, isInitializing } =
-    useInternetIdentity();
-  const isLoggedIn = !!identity && !identity.getPrincipal().isAnonymous();
-
-  const { data: applications, isLoading } = useGetApplications();
-  const { data: webhookUrl } = useGetWebhookUrl();
-  const { mutateAsync: saveWebhook, isPending: savingWebhook } =
-    useSetWebhookUrl();
-  const [webhookInput, setWebhookInput] = useState(webhookUrl || "");
-  const [showScript, setShowScript] = useState(false);
-
-  const appsScript = `function doPost(e) {
-  var sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
-  var data = JSON.parse(e.postData.contents);
-  sheet.appendRow([
-    data.name,
-    data.phone,
-    data.whatsapp,
-    data.status,
-    data.answer,
-    new Date(data.timestamp)
-  ]);
-  return ContentService.createTextOutput("OK");
-}`;
-
-  const handleSaveWebhook = async () => {
-    try {
-      await saveWebhook(webhookInput);
-      toast.success("Webhook URL saved!");
-    } catch {
-      toast.error("Failed to save webhook URL.");
-    }
-  };
-
-  const copyScript = () => {
-    navigator.clipboard.writeText(appsScript);
-    toast.success("Script copied to clipboard!");
-  };
-
-  // Show loading while initializing
-  if (isInitializing) {
-    return (
-      <div className="bg-background min-h-screen flex items-center justify-center">
-        <div
-          className="flex flex-col items-center gap-4"
-          data-ocid="admin.loading_state"
-        >
-          <span className="w-10 h-10 border-4 border-amber/30 border-t-amber rounded-full animate-spin" />
-          <p className="text-muted-foreground">Loading admin panel...</p>
-        </div>
-      </div>
-    );
-  }
-
-  // Show login gate if not authenticated
-  if (!isLoggedIn) {
-    return (
-      <div className="bg-background min-h-screen flex items-center justify-center px-4">
-        <motion.div
-          initial={{ opacity: 0, scale: 0.95 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ duration: 0.4 }}
-          className="bg-navy-card border border-border rounded-2xl p-10 max-w-sm w-full text-center shadow-2xl"
-          data-ocid="admin.panel"
-        >
-          <div className="w-20 h-20 rounded-full bg-amber/10 border-2 border-amber/40 flex items-center justify-center mx-auto mb-6 glow-amber">
-            <Lock className="w-9 h-9 text-amber" />
-          </div>
-          <h1 className="text-3xl font-display font-bold text-foreground mb-2">
-            Admin Access
-          </h1>
-          <p className="text-muted-foreground mb-8">
-            Login with Internet Identity to continue
-          </p>
-          <Button
-            onClick={login}
-            disabled={isLoggingIn}
-            data-ocid="admin.primary_button"
-            className="w-full bg-amber text-accent-foreground hover:bg-amber-dark font-bold text-base py-5 rounded-xl glow-amber transition-all duration-200 hover:scale-[1.02] disabled:opacity-60 disabled:cursor-not-allowed"
-          >
-            {isLoggingIn ? (
-              <span className="flex items-center justify-center gap-2">
-                <span className="w-4 h-4 border-2 border-accent-foreground/30 border-t-accent-foreground rounded-full animate-spin" />
-                Logging in...
-              </span>
-            ) : (
-              "Login with Internet Identity"
-            )}
-          </Button>
-        </motion.div>
-      </div>
-    );
-  }
-
-  // Authenticated admin panel
-  return (
-    <div className="bg-background min-h-screen py-10 px-4">
-      <div className="max-w-5xl mx-auto space-y-8">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-lg bg-primary/20 flex items-center justify-center">
-            <Target className="w-5 h-5 text-royal" />
-          </div>
-          <div>
-            <h1 className="text-2xl font-display font-bold text-foreground">
-              Admin Panel
-            </h1>
-            <p className="text-muted-foreground text-sm">
-              Workshop applications & settings
-            </p>
-          </div>
-          <Badge className="ml-auto bg-amber/20 text-amber border-amber">
-            {applications?.length ?? 0} Applications
-          </Badge>
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={clear}
-            data-ocid="admin.secondary_button"
-            className="text-muted-foreground hover:text-foreground hover:bg-muted flex items-center gap-1.5"
-          >
-            <LogOut className="w-4 h-4" />
-            Logout
-          </Button>
-        </div>
-
-        {/* Webhook Setup Card */}
-        <div
-          className="bg-navy-card border border-border rounded-2xl p-6 space-y-4"
-          data-ocid="admin.card"
-        >
-          <div className="flex items-center gap-2 mb-2">
-            <ExternalLink className="w-5 h-5 text-amber" />
-            <h2 className="text-xl font-display font-bold text-foreground">
-              Google Sheets Webhook Setup
-            </h2>
-          </div>
-
-          <div className="space-y-6">
-            {/* Steps */}
-            {[
-              {
-                step: 1,
-                title: "Create Google Sheet",
-                desc: "Open Google Sheets and create a new spreadsheet. Add these columns in Row 1:",
-                detail: "Name | Phone | WhatsApp | Status | Answer | Timestamp",
-              },
-              {
-                step: 2,
-                title: "Open Apps Script",
-                desc: "In your Google Sheet, go to:",
-                detail: "Extensions → Apps Script",
-              },
-              {
-                step: 3,
-                title: "Paste the Script",
-                desc: "Delete any existing code and paste the script below:",
-                detail: null,
-              },
-              {
-                step: 4,
-                title: "Deploy as Web App",
-                desc: 'Click Deploy → New Deployment → Web App. Set "Who has access" to Anyone. Copy the deployment URL.',
-                detail: null,
-              },
-              {
-                step: 5,
-                title: "Paste URL Below & Save",
-                desc: "Paste the deployment URL in the field below and click Save.",
-                detail: null,
-              },
-            ].map(({ step, title, desc, detail }) => (
-              <div key={step} className="flex gap-4">
-                <div className="flex-shrink-0 w-8 h-8 rounded-full bg-amber/20 border border-amber text-amber text-sm font-bold flex items-center justify-center">
-                  {step}
-                </div>
-                <div className="flex-1">
-                  <p className="font-semibold text-foreground">{title}</p>
-                  <p className="text-muted-foreground text-sm mt-1">{desc}</p>
-                  {detail && (
-                    <code className="mt-2 block text-sm bg-background border border-border px-3 py-2 rounded-lg text-amber font-mono">
-                      {detail}
-                    </code>
-                  )}
-                  {step === 3 && (
-                    <div className="mt-2">
-                      <button
-                        type="button"
-                        onClick={() => setShowScript(!showScript)}
-                        className="text-royal text-sm underline"
-                        data-ocid="admin.toggle"
-                      >
-                        {showScript ? "Hide script" : "Show script"}
-                      </button>
-                      {showScript && (
-                        <div className="relative mt-2">
-                          <pre className="text-xs bg-background border border-border rounded-lg p-4 overflow-x-auto text-foreground font-mono">
-                            {appsScript}
-                          </pre>
-                          <button
-                            type="button"
-                            onClick={copyScript}
-                            className="absolute top-2 right-2 p-1.5 rounded bg-muted hover:bg-accent/20 text-muted-foreground"
-                            data-ocid="admin.button"
-                          >
-                            <Copy className="w-4 h-4" />
-                          </button>
-                        </div>
-                      )}
-                    </div>
-                  )}
-                </div>
-              </div>
-            ))}
-          </div>
-
-          <div className="flex gap-3 mt-4">
-            <Input
-              data-ocid="webhook.input"
-              placeholder="https://script.google.com/macros/s/.../exec"
-              value={webhookInput}
-              onChange={(e) => setWebhookInput(e.target.value)}
-              className="bg-muted border-input text-foreground placeholder:text-muted-foreground font-mono text-sm"
-            />
-            <Button
-              onClick={handleSaveWebhook}
-              disabled={savingWebhook}
-              data-ocid="webhook.save_button"
-              className="bg-amber text-accent-foreground hover:bg-amber-dark shrink-0"
-            >
-              {savingWebhook ? (
-                <span className="w-4 h-4 border-2 border-accent-foreground/30 border-t-accent-foreground rounded-full animate-spin" />
-              ) : (
-                <Save className="w-4 h-4" />
-              )}
-              <span className="ml-2">Save</span>
-            </Button>
-          </div>
-        </div>
-
-        {/* Applications Table */}
-        <div className="bg-navy-card border border-border rounded-2xl overflow-hidden">
-          <div className="px-6 py-4 border-b border-border">
-            <h2 className="text-lg font-display font-bold text-foreground">
-              All Applications
-            </h2>
-          </div>
-          {isLoading ? (
-            <div
-              className="p-8 text-center text-muted-foreground"
-              data-ocid="applications.loading_state"
-            >
-              Loading applications...
-            </div>
-          ) : !applications?.length ? (
-            <div
-              className="p-8 text-center text-muted-foreground"
-              data-ocid="applications.empty_state"
-            >
-              No applications yet.
-            </div>
-          ) : (
-            <div className="overflow-x-auto">
-              <Table data-ocid="applications.table">
-                <TableHeader>
-                  <TableRow className="border-border hover:bg-transparent">
-                    <TableHead className="text-muted-foreground">#</TableHead>
-                    <TableHead className="text-muted-foreground">
-                      Name
-                    </TableHead>
-                    <TableHead className="text-muted-foreground">
-                      Phone
-                    </TableHead>
-                    <TableHead className="text-muted-foreground">
-                      WhatsApp
-                    </TableHead>
-                    <TableHead className="text-muted-foreground">
-                      Status
-                    </TableHead>
-                    <TableHead className="text-muted-foreground">
-                      Answer
-                    </TableHead>
-                    <TableHead className="text-muted-foreground">
-                      Date
-                    </TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {applications.map((app, i) => (
-                    <TableRow
-                      key={app.name + app.phone}
-                      className="border-border hover:bg-muted/30"
-                      data-ocid={`applications.item.${i + 1}`}
-                    >
-                      <TableCell className="text-muted-foreground">
-                        {i + 1}
-                      </TableCell>
-                      <TableCell className="text-foreground font-medium">
-                        {app.name}
-                      </TableCell>
-                      <TableCell className="text-foreground">
-                        {app.phone}
-                      </TableCell>
-                      <TableCell className="text-foreground">
-                        {app.whatsapp}
-                      </TableCell>
-                      <TableCell>
-                        <Badge className="bg-primary/20 text-royal border-primary/30">
-                          {app.status}
-                        </Badge>
-                      </TableCell>
-                      <TableCell className="text-muted-foreground max-w-xs truncate">
-                        {app.answer}
-                      </TableCell>
-                      <TableCell className="text-muted-foreground text-sm">
-                        {new Date(
-                          Number(app.timestamp) / 1_000_000,
-                        ).toLocaleDateString()}
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
-          )}
-        </div>
       </div>
     </div>
   );
@@ -1063,12 +725,10 @@ function LandingPage() {
 }
 
 export default function App() {
-  const isAdmin = isAdminMode();
-
   return (
     <QueryClientProvider client={queryClient}>
       <Toaster richColors position="top-right" />
-      {isAdmin ? <AdminPanel /> : <LandingPage />}
+      <LandingPage />
     </QueryClientProvider>
   );
 }
